@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聊天室</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="chat-container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="user-info">
+                <h3 id="user-name">用户名</h3>
+                <div class="user-actions">
+                    <button onclick="showDeleteAccountModal()" class="btn btn-small btn-danger">注销账户</button>
+                    <button onclick="logout()" class="btn btn-small">退出登录</button>
+                </div>
+            </div>
+            
+            <div class="sidebar-section">
+                <h4>我的聊天室</h4>
+                <div id="room-list" class="room-list"></div>
+                <button onclick="showCreateRoomModal()" class="btn btn-small">创建聊天室</button>
+            </div>
+            
+            <div class="sidebar-section">
+                <h4>邀请通知</h4>
+                <div id="invitation-list" class="invitation-list"></div>
+            </div>
+        </div>
+        
+        <!-- 主聊天区域 -->
+        <div class="main-chat">
+            <div class="chat-header">
+                <h2 id="current-room-name">请选择聊天室</h2>
+                <div class="header-info">
+                    <div class="chat-actions">
+                        <button onclick="showMembersModal()" class="btn btn-small" id="members-btn" style="display: none;">成员列表</button>
+                        <button onclick="showInviteModal()" class="btn btn-small" id="invite-btn" style="display: none;">邀请成员</button>
+                        <button onclick="showRenameModal()" class="btn btn-small" id="rename-btn" style="display: none;">重命名</button>
+                        <button onclick="showDeleteRoomModal()" class="btn btn-small btn-danger" id="delete-room-btn" style="display: none;">删除聊天室</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="messages-container" class="messages-container">
+                <div class="no-room-selected">请从左侧选择一个聊天室开始聊天</div>
+            </div>
+            
+            <div id="message-input-area" class="message-input-area" style="display: none;">
+                <form id="message-form" onsubmit="sendMessage(event)">
+                    <div class="input-row">
+                        <input type="text" id="message-input" placeholder="输入消息..." maxlength="500">
+                        <!-- 文件上传功能已禁用 -->
+                        <button type="button" onclick="insertEmoji('😀')" class="btn btn-small">😀</button>
+                        <button type="button" onclick="insertEmoji('😂')" class="btn btn-small">😂</button>
+                        <button type="button" onclick="insertEmoji('❤️')" class="btn btn-small">❤️</button>
+                        <button type="button" onclick="insertEmoji('👍')" class="btn btn-small">👍</button>
+                        <button type="submit" class="btn btn-primary">发送</button>
+                    </div>
+                    <!-- 文件预览已移除 -->
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 模态框 -->
+    <!-- 创建聊天室模态框 -->
+    <div id="create-room-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('create-room-modal')">&times;</span>
+            <h3>创建聊天室</h3>
+            <form onsubmit="createRoom(event)">
+                <div class="form-group">
+                    <label for="room-name">聊天室名称:</label>
+                    <input type="text" id="room-name" required maxlength="50">
+                </div>
+                <button type="submit" class="btn btn-primary">创建</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 邀请成员模态框 -->
+    <div id="invite-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('invite-modal')">&times;</span>
+            <h3>邀请成员</h3>
+            <form onsubmit="sendInvitation(event)">
+                <div class="form-group">
+                    <label for="invite-username">用户名:</label>
+                    <input type="text" id="invite-username" required placeholder="输入要邀请的用户名">
+                </div>
+                <button type="submit" class="btn btn-primary">发送邀请</button>
+            </form>
+            
+            <div class="invite-section">
+                <h4>可邀请成员</h4>
+                <div class="member-search">
+                    <input type="text" id="member-search" placeholder="搜索用户..." onkeyup="filterAvailableUsers()">
+                </div>
+                <div id="available-users-list" class="available-users-container">
+                    <!-- 可邀请用户列表 -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 成员列表模态框 -->
+    <div id="members-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('members-modal')">&times;</span>
+            <h3>聊天室成员</h3>
+            <div id="members-list"></div>
+        </div>
+    </div>
+    
+    <!-- 重命名聊天室模态框 -->
+    <div id="rename-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('rename-modal')">&times;</span>
+            <h3>重命名聊天室</h3>
+            <form onsubmit="renameRoom(event)">
+                <div class="form-group">
+                    <label for="new-room-name">新名称:</label>
+                    <input type="text" id="new-room-name" required maxlength="50">
+                </div>
+                <button type="submit" class="btn btn-primary">确认</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 删除聊天室模态框 -->
+    <div id="delete-room-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('delete-room-modal')">&times;</span>
+            <h3>删除聊天室</h3>
+            <p><strong>警告：</strong>删除聊天室将永久删除所有消息和成员信息，此操作不可恢复！</p>
+            <div class="modal-actions">
+                <button onclick="deleteRoom()" class="btn btn-danger">确认删除</button>
+                <button onclick="closeModal('delete-room-modal')" class="btn btn-secondary">取消</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 注销账户模态框 -->
+    <div id="delete-account-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('delete-account-modal')">&times;</span>
+            <h3>注销账户</h3>
+            <p><strong>警告：</strong>注销账户将永久删除您的所有数据，包括：</p>
+            <ul>
+                <li>您创建的所有聊天室</li>
+                <li>您发送的所有消息</li>
+                <li>您的所有邀请记录</li>
+            </ul>
+            <p>此操作不可恢复，请谨慎操作！</p>
+            <form onsubmit="deleteAccount(event)">
+                <div class="form-group">
+                    <label for="delete-password">请输入密码确认:</label>
+                    <input type="password" id="delete-password" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-danger">确认注销</button>
+                    <button type="button" onclick="closeModal('delete-account-modal')" class="btn btn-secondary">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 实时刷新状态指示器 -->
+    <div class="refresh-status" id="refresh-status" style="display: none;">
+        <span class="status-dot"></span>
+        <span class="status-text">实时更新中</span>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>

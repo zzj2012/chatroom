@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聊天室 - 登录注册</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="auth-container">
+            <h1>聊天室系统</h1>
+            
+            <div class="auth-tabs">
+                <button class="tab-btn active" onclick="showLogin()">登录</button>
+                <button class="tab-btn" onclick="showRegister()">注册</button>
+            </div>
+            
+            <!-- 登录表单 -->
+            <div id="login-form" class="auth-form">
+                <h2>用户登录</h2>
+                <form onsubmit="login(event)">
+                    <div class="form-group">
+                        <label for="login-username">用户名:</label>
+                        <input type="text" id="login-username" required minlength="3" maxlength="20">
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">密码:</label>
+                        <input type="password" id="login-password" required minlength="6">
+                    </div>
+                    <button type="submit" class="btn btn-primary">登录</button>
+                </form>
+            </div>
+            
+            <!-- 注册表单 -->
+            <div id="register-form" class="auth-form" style="display: none;">
+                <h2>用户注册</h2>
+                <form onsubmit="register(event)">
+                    <div class="form-group">
+                        <label for="register-username">用户名:</label>
+                        <input type="text" id="register-username" required minlength="3" maxlength="20" 
+                               placeholder="3-20个字符">
+                    </div>
+                    <div class="form-group">
+                        <label for="register-password">密码:</label>
+                        <input type="password" id="register-password" required minlength="6" 
+                               placeholder="至少6个字符">
+                    </div>
+                    <div class="form-group">
+                        <label for="confirm-password">确认密码:</label>
+                        <input type="password" id="confirm-password" required minlength="6">
+                    </div>
+                    <button type="submit" class="btn btn-primary">注册</button>
+                </form>
+            </div>
+            
+            <div id="message" class="message"></div>
+        </div>
+    </div>
+    
+   <script src="script.js" defer></script>
+</body>
+</html>

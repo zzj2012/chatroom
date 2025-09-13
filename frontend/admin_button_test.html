@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员按钮测试</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+        
+        .success { background: #28a745; }
+        .warning { background: #ffc107; color: #212529; }
+        .danger { background: #dc3545; }
+        
+        .log {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+        }
+        
+        .tab-container {
+            margin: 20px 0;
+        }
+        
+        .tab {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+        }
+        
+        .tab.active {
+            background: rgba(255, 255, 255, 0.4);
+        }
+        
+        .content {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🛡️ 管理员按钮功能测试</h1>
+        <p>这是一个简化的测试页面，用于验证所有按钮的响应性</p>
+        
+        <h3>基础功能测试</h3>
+        <button onclick="basicTest()" class="success">基础测试</button>
+        <button onclick="alertTest()" class="warning">弹窗测试</button>
+        <button onclick="consoleTest()">控制台测试</button>
+        <button onclick="adminLogin()" class="success">管理员登录测试</button>
+        
+        <h3>选项卡测试</h3>
+        <div class="tab-container">
+            <button class="tab active" onclick="showTab('users', this)">用户管理</button>
+            <button class="tab" onclick="showTab('rooms', this)">聊天室管理</button>
+            <button class="tab" onclick="showTab('chat', this)">聊天监控</button>
+        </div>
+        
+        <div id="users-content" class="content active">
+            <h4>用户管理内容</h4>
+            <p>这里是用户管理界面</p>
+            <button onclick="loadUsers()" class="success">加载用户</button>
+            <button onclick="deleteUserTest()" class="danger">删除用户测试</button>
+        </div>
+        
+        <div id="rooms-content" class="content">
+            <h4>聊天室管理内容</h4>
+            <p>这里是聊天室管理界面</p>
+            <button onclick="loadRooms()" class="success">加载聊天室</button>
+            <button onclick="deleteRoomTest()" class="danger">删除聊天室测试</button>
+        </div>
+        
+        <div id="chat-content" class="content">
+            <h4>聊天监控内容</h4>
+            <p>这里是聊天监控界面</p>
+            <button onclick="joinRoomTest()" class="success">加入聊天室测试</button>
+            <button onclick="sendWarningTest()" class="warning">发送警告测试</button>
+        </div>
+        
+        <h3>管理员API测试</h3>
+        <button onclick="testGetUsers()" class="success">测试获取用户列表</button>
+        <button onclick="testGetRooms()" class="success">测试获取聊天室列表</button>
+        <button onclick="testJoinRoom()" class="warning">测试加入聊天室</button>
+        <button onclick="testSendWarning()" class="warning">测试发送警告</button>
+        
+        <div class="log" id="log">
+            <strong>日志输出:</strong><br>
+        </div>
+    </div>
+
+    <script>
+        // API 基础URL
+        const API_BASE = 'http://localhost:5000/api';
+        let currentUserId = 1; // 默认管理员ID
+        let selectedRoomId = 1; // 默认聊天室ID
+        
+        function log(message) {
+            const logElement = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logElement.innerHTML += `[${timestamp}] ${message}<br>`;
+            logElement.scrollTop = logElement.scrollHeight;
+            console.log(message);
+        }
+        
+        // 基础功能测试
+        function basicTest() {
+            log('✅ 基础测试: 按钮点击功能正常');
+            alert('按钮响应正常！');
+        }
+        
+        function alertTest() {
+            log('⚠️ 弹窗测试: 显示警告对话框');
+            alert('这是一个测试弹窗！');
+        }
+        
+        function consoleTest() {
+            log('🔍 控制台测试: 信息已输出到控制台和日志');
+            console.log('控制台测试消息');
+        }
+        
+        // 选项卡切换功能
+        function showTab(tabName, element) {
+            log(`🔄 切换到选项卡: ${tabName}`);
+            
+            // 移除所有活动状态
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // 设置当前选项卡为活动状态
+            if (element) {
+                element.classList.add('active');
+            }
+            
+            // 显示对应内容
+            const contentElement = document.getElementById(tabName + '-content');
+            if (contentElement) {
+                contentElement.classList.add('active');
+            }
+        }
+        
+        // 管理员登录测试
+        async function adminLogin() {
+            log('🔐 开始管理员登录测试...');
+            try {
+                const response = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'zzj20120111'
+                    })
+                });
+
+                const data = await response.json();
+                log(`登录响应: ${JSON.stringify(data)}`);
+                
+                if (data.success && data.is_admin) {
+                    currentUserId = data.user_id;
+                    log('✅ 管理员登录成功！');
+                    alert('管理员登录成功！');
+                } else {
+                    log('❌ 管理员登录失败: ' + (data.error || '未知错误'));
+                    alert('管理员登录失败: ' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                log('💥 登录过程中发生错误: ' + error.message);
+                alert('登录过程中发生错误: ' + error.message);
+            }
+        }
+        
+        // 用户管理测试
+        function loadUsers() {
+            log('👥 加载用户列表...');
+            testGetUsers();
+        }
+        
+        function deleteUserTest() {
+            log('🗑️ 删除用户测试 (仅模拟)');
+            if (confirm('确定要删除测试用户吗？(这只是一个测试)')) {
+                log('✅ 用户删除确认对话框工作正常');
+            }
+        }
+        
+        // 聊天室管理测试
+        function loadRooms() {
+            log('🏠 加载聊天室列表...');
+            testGetRooms();
+        }
+        
+        function deleteRoomTest() {
+            log('🗑️ 删除聊天室测试 (仅模拟)');
+            if (confirm('确定要删除测试聊天室吗？(这只是一个测试)')) {
+                log('✅ 聊天室删除确认对话框工作正常');
+            }
+        }
+        
+        // 聊天监控测试
+        function joinRoomTest() {
+            log('🚪 加入聊天室测试...');
+            testJoinRoom();
+        }
+        
+        function sendWarningTest() {
+            log('⚠️ 发送警告测试...');
+            testSendWarning();
+        }
+        
+        // API 测试函数
+        async function testGetUsers() {
+            log('📡 测试API: 获取用户列表');
+            try {
+                const response = await fetch(`${API_BASE}/admin/users?admin_id=${currentUserId}`);
+                const data = await response.json();
+                log(`✅ 用户列表API响应: ${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                log(`❌ 获取用户列表失败: ${error.message}`);
+            }
+        }
+        
+        async function testGetRooms() {
+            log('📡 测试API: 获取聊天室列表');
+            try {
+                const response = await fetch(`${API_BASE}/admin/rooms?admin_id=${currentUserId}`);
+                const data = await response.json();
+                log(`✅ 聊天室列表API响应: ${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                log(`❌ 获取聊天室列表失败: ${error.message}`);
+            }
+        }
+        
+        async function testJoinRoom() {
+            log('📡 测试API: 管理员加入聊天室');
+            try {
+                const response = await fetch(`${API_BASE}/admin/join_room`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        admin_id: currentUserId,
+                        room_id: selectedRoomId
+                    })
+                });
+                const data = await response.json();
+                log(`✅ 加入聊天室API响应: ${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                log(`❌ 加入聊天室失败: ${error.message}`);
+            }
+        }
+        
+        async function testSendWarning() {
+            log('📡 测试API: 发送管理员警告');
+            try {
+                const response = await fetch(`${API_BASE}/admin/send_warning`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        admin_id: currentUserId,
+                        room_id: selectedRoomId,
+                        warning_message: '这是一个测试警告消息'
+                    })
+                });
+                const data = await response.json();
+                log(`✅ 发送警告API响应: ${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                log(`❌ 发送警告失败: ${error.message}`);
+            }
+        }
+        
+        // 页面加载完成后的初始化
+        window.onload = function() {
+            log('🚀 管理员按钮测试页面加载完成');
+            log('请点击各个按钮测试功能是否正常');
+        };
+    </script>
+</body>
+</html>

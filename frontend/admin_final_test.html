@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员功能测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .section h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .danger {
+            background: #dc3545;
+        }
+        .danger:hover {
+            background: #c82333;
+        }
+        .info {
+            background: #17a2b8;
+        }
+        .info:hover {
+            background: #117a8b;
+        }
+        .result {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        input, select {
+            padding: 5px;
+            margin: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛠️ 管理员功能测试中心</h1>
+        <div id="status"></div>
+    </div>
+
+    <div class="container">
+        <div class="section">
+            <h3>📋 用户管理</h3>
+            <button onclick="loadUsers()">刷新用户列表</button>
+            <div id="users-result" class="result"></div>
+            <div id="users-list"></div>
+        </div>
+
+        <div class="section">
+            <h3>🏠 聊天室管理</h3>
+            <button onclick="loadRooms()">刷新聊天室列表</button>
+            <div id="rooms-result" class="result"></div>
+            <div id="rooms-list"></div>
+        </div>
+
+        <div class="section">
+            <h3>⚠️ 警告功能测试</h3>
+            <select id="warning-room">
+                <option value="">选择聊天室</option>
+            </select>
+            <select id="warning-message">
+                <option value="请注意文明用语">请注意文明用语</option>
+                <option value="请遵守聊天室规则">请遵守聊天室规则</option>
+                <option value="警告：不当行为">警告：不当行为</option>
+            </select>
+            <button onclick="sendWarning()" class="info">发送警告</button>
+            <div id="warning-result" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+        let adminId = null;
+
+        // 页面加载完成后自动登录管理员
+        window.onload = async function() {
+            await adminLogin();
+        };
+
+        // 管理员登录
+        async function adminLogin() {
+            try {
+                const response = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'zzj20120111'
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success && data.is_admin) {
+                    adminId = data.user_id;
+                    document.getElementById('status').innerHTML = `
+                        <span class="status success">✅ 管理员登录成功 (ID: ${adminId})</span>
+                    `;
+                    
+                    // 自动加载数据
+                    loadUsers();
+                    loadRooms();
+                } else {
+                    document.getElementById('status').innerHTML = `
+                        <span class="status error">❌ 管理员登录失败</span>
+                    `;
+                }
+            } catch (error) {
+                console.error('登录失败:', error);
+                document.getElementById('status').innerHTML = `
+                    <span class="status error">❌ 登录失败: ${error.message}</span>
+                `;
+            }
+        }
+
+        // 加载用户列表
+        async function loadUsers() {
+            if (!adminId) {
+                alert('请先登录管理员账号');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/admin/users?admin_id=${adminId}`);
+                const data = await response.json();
+
+                document.getElementById('users-result').textContent = 
+                    `API响应状态: ${response.status}\n${JSON.stringify(data, null, 2)}`;
+
+                if (data.users) {
+                    let usersHtml = '<h4>用户列表:</h4>';
+                    data.users.forEach(user => {
+                        usersHtml += `
+                            <div style="padding: 10px; border: 1px solid #eee; margin: 5px 0; border-radius: 4px;">
+                                <strong>${user.username}</strong> 
+                                ${user.is_admin ? '<span style="color: red;">[管理员]</span>' : ''}
+                                (ID: ${user.id}, 房间数: ${user.room_count})
+                                ${!user.is_admin ? `<button onclick="deleteUser(${user.id}, '${user.username}')" class="danger">删除用户</button>` : ''}
+                            </div>
+                        `;
+                    });
+                    document.getElementById('users-list').innerHTML = usersHtml;
+                }
+            } catch (error) {
+                console.error('加载用户失败:', error);
+                document.getElementById('users-result').textContent = `错误: ${error.message}`;
+            }
+        }
+
+        // 加载聊天室列表
+        async function loadRooms() {
+            if (!adminId) {
+                alert('请先登录管理员账号');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/admin/rooms?admin_id=${adminId}`);
+                const data = await response.json();
+
+                document.getElementById('rooms-result').textContent = 
+                    `API响应状态: ${response.status}\n${JSON.stringify(data, null, 2)}`;
+
+                if (data.rooms) {
+                    let roomsHtml = '<h4>聊天室列表:</h4>';
+                    let warningOptions = '<option value="">选择聊天室</option>';
+                    
+                    data.rooms.forEach(room => {
+                        roomsHtml += `
+                            <div style="padding: 10px; border: 1px solid #eee; margin: 5px 0; border-radius: 4px;">
+                                <strong>${room.name}</strong> 
+                                ${room.is_main ? '<span style="color: green;">[主聊天室]</span>' : ''}
+                                (ID: ${room.id}, 成员: ${room.member_count}, 创建者: ${room.owner_name})
+                                <button onclick="joinRoom(${room.id}, '${room.name}')" class="info">加入房间</button>
+                                ${!room.is_main ? `<button onclick="deleteRoom(${room.id}, '${room.name}')" class="danger">删除房间</button>` : ''}
+                            </div>
+                        `;
+                        warningOptions += `<option value="${room.id}">${room.name}</option>`;
+                    });
+                    
+                    document.getElementById('rooms-list').innerHTML = roomsHtml;
+                    document.getElementById('warning-room').innerHTML = warningOptions;
+                }
+            } catch (error) {
+                console.error('加载聊天室失败:', error);
+                document.getElementById('rooms-result').textContent = `错误: ${error.message}`;
+            }
+        }
+
+        // 删除用户
+        async function deleteUser(userId, username) {
+            if (!confirm(`确定要删除用户 "${username}" 吗？此操作不可恢复！`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/admin/delete_user`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        admin_id: adminId,
+                        target_user_id: userId
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('用户删除成功');
+                    loadUsers(); // 刷新列表
+                } else {
+                    alert(`删除失败: ${data.error}`);
+                }
+            } catch (error) {
+                console.error('删除用户失败:', error);
+                alert(`删除失败: ${error.message}`);
+            }
+        }
+
+        // 删除聊天室
+        async function deleteRoom(roomId, roomName) {
+            if (!confirm(`确定要删除聊天室 "${roomName}" 吗？此操作不可恢复！`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/admin/delete_room`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        admin_id: adminId,
+                        room_id: roomId
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('聊天室删除成功');
+                    loadRooms(); // 刷新列表
+                } else {
+                    alert(`删除失败: ${data.error}`);
+                }
+            } catch (error) {
+                console.error('删除聊天室失败:', error);
+                alert(`删除失败: ${error.message}`);
+            }
+        }
+
+        // 加入聊天室
+        async function joinRoom(roomId, roomName) {
+            try {
+                const response = await fetch(`${API_BASE}/admin/join_room`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        admin_id: adminId,
+                        room_id: roomId
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert(`成功加入聊天室 "${roomName}"`);
+                } else {
+                    alert(`加入失败: ${data.error}`);
+                }
+            } catch (error) {
+                console.error('加入聊天室失败:', error);
+                alert(`加入失败: ${error.message}`);
+            }
+        }
+
+        // 发送警告
+        async function sendWarning() {
+            const roomId = document.getElementById('warning-room').value;
+            const message = document.getElementById('warning-message').value;
+
+            if (!roomId) {
+                alert('请选择聊天室');
+                return;
+            }
+
+            if (!message) {
+                alert('请选择警告信息');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/admin/send_warning`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        admin_id: adminId,
+                        room_id: parseInt(roomId),
+                        warning_message: message
+                    })
+                });
+
+                const data = await response.json();
+                
+                document.getElementById('warning-result').textContent = 
+                    `API响应状态: ${response.status}\n${JSON.stringify(data, null, 2)}`;
+
+                if (data.success) {
+                    alert('警告发送成功');
+                } else {
+                    alert(`发送失败: ${data.error}`);
+                }
+            } catch (error) {
+                console.error('发送警告失败:', error);
+                document.getElementById('warning-result').textContent = `错误: ${error.message}`;
+                alert(`发送失败: ${error.message}`);
+            }
+        }
+    </script>
+</body>
+</html>

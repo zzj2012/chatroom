@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>按钮诊断测试</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            display: block;
+            width: 100%;
+        }
+        
+        button:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+        
+        .success { background: #28a745; }
+        .warning { background: #ffc107; color: #212529; }
+        .danger { background: #dc3545; }
+        
+        .log {
+            background: rgba(0, 0, 0, 0.5);
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        
+        .status {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .status.good { background: #28a745; }
+        .status.bad { background: #dc3545; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 按钮响应诊断测试</h1>
+        <p>这个页面专门用于诊断按钮是否能够正常响应点击事件</p>
+        
+        <h3>基础测试</h3>
+        <button onclick="test1()">测试1: 简单alert</button>
+        <button onclick="test2()" class="success">测试2: 控制台输出</button>
+        <button onclick="test3()" class="warning">测试3: 修改页面内容</button>
+        <button onclick="test4()" class="danger">测试4: 确认对话框</button>
+        
+        <h3>JavaScript执行测试</h3>
+        <button onclick="testJS1()">测试5: 变量操作</button>
+        <button onclick="testJS2()">测试6: DOM操作</button>
+        <button onclick="testJS3()">测试7: 异步操作</button>
+        
+        <h3>事件处理测试</h3>
+        <button id="test-btn-8" onclick="testEvent1()">测试8: onclick事件</button>
+        <button id="test-btn-9">测试9: addEventListener</button>
+        <button id="test-btn-10">测试10: 事件冒泡</button>
+        
+        <h3>管理员相关测试</h3>
+        <button onclick="testAdminLogin()">测试11: 管理员登录</button>
+        <button onclick="testAdminAPI()">测试12: 管理员API</button>
+        <button onclick="testTabSwitch()">测试13: 选项卡切换</button>
+        
+        <div class="log" id="diagnostic-log">
+            <strong>诊断日志:</strong><br>
+            <span class="status good"></span>页面加载完成<br>
+        </div>
+    </div>
+
+    <script>
+        let testCounter = 0;
+        let successCount = 0;
+        
+        function log(message, isSuccess = true) {
+            const logElement = document.getElementById('diagnostic-log');
+            const timestamp = new Date().toLocaleTimeString();
+            const status = isSuccess ? 'good' : 'bad';
+            logElement.innerHTML += `<span class="status ${status}"></span>[${timestamp}] ${message}<br>`;
+            logElement.scrollTop = logElement.scrollHeight;
+            console.log(`[${timestamp}] ${message}`);
+            
+            if (isSuccess) successCount++;
+            testCounter++;
+        }
+        
+        // 基础测试
+        function test1() {
+            log('测试1: 简单alert - 开始');
+            alert('测试1: 按钮点击正常！这是一个简单的alert测试。');
+            log('测试1: 简单alert - 完成');
+        }
+        
+        function test2() {
+            log('测试2: 控制台输出 - 开始');
+            console.log('这是控制台输出测试');
+            console.warn('这是一个警告信息');
+            console.error('这是一个错误信息');
+            log('测试2: 控制台输出 - 完成');
+        }
+        
+        function test3() {
+            log('测试3: 修改页面内容 - 开始');
+            const button = document.querySelector('button[onclick="test3()"]');
+            const originalText = button.textContent;
+            button.textContent = '✅ 内容已修改！';
+            button.style.background = '#28a745';
+            
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.style.background = '#ffc107';
+                log('测试3: 页面内容修改 - 完成（已恢复）');
+            }, 2000);
+            
+            log('测试3: 页面内容修改 - 执行中');
+        }
+        
+        function test4() {
+            log('测试4: 确认对话框 - 开始');
+            const result = confirm('测试4: 这是一个确认对话框测试。\\n点击"确定"或"取消"继续。');
+            log(`测试4: 确认对话框 - 用户选择: ${result ? '确定' : '取消'}`);
+        }
+        
+        // JavaScript执行测试
+        function testJS1() {
+            log('测试5: JavaScript变量操作 - 开始');
+            
+            try {
+                let testVar = 'Hello World';
+                let testArray = [1, 2, 3, 4, 5];
+                let testObject = { name: 'Test', value: 42 };
+                
+                testVar = testVar.toUpperCase();
+                testArray.push(6);
+                testObject.newProperty = 'Added';
+                
+                log(`测试5: 变量操作成功 - 字符串: ${testVar}, 数组长度: ${testArray.length}, 对象属性: ${testObject.newProperty}`);
+            } catch (error) {
+                log(`测试5: JavaScript变量操作失败 - ${error.message}`, false);
+            }
+        }
+        
+        function testJS2() {
+            log('测试6: DOM操作 - 开始');
+            
+            try {
+                // 创建新元素
+                const newDiv = document.createElement('div');
+                newDiv.style.background = 'rgba(0, 255, 0, 0.2)';
+                newDiv.style.padding = '10px';
+                newDiv.style.margin = '10px 0';
+                newDiv.style.borderRadius = '5px';
+                newDiv.textContent = '✅ 这是通过JavaScript创建的DOM元素';
+                
+                // 插入到日志上方
+                const container = document.querySelector('.container');
+                const logElement = document.getElementById('diagnostic-log');
+                container.insertBefore(newDiv, logElement);
+                
+                // 3秒后移除
+                setTimeout(() => {
+                    newDiv.remove();
+                    log('测试6: DOM元素已移除');
+                }, 3000);
+                
+                log('测试6: DOM操作成功 - 元素已创建并插入');
+            } catch (error) {
+                log(`测试6: DOM操作失败 - ${error.message}`, false);
+            }
+        }
+        
+        async function testJS3() {
+            log('测试7: 异步操作 - 开始');
+            
+            try {
+                log('测试7: 开始Promise测试...');
+                
+                const promise1 = new Promise(resolve => {
+                    setTimeout(() => resolve('Promise 1 完成'), 1000);
+                });
+                
+                const promise2 = new Promise(resolve => {
+                    setTimeout(() => resolve('Promise 2 完成'), 1500);
+                });
+                
+                const result1 = await promise1;
+                log(`测试7: ${result1}`);
+                
+                const result2 = await promise2;
+                log(`测试7: ${result2}`);
+                
+                log('测试7: 异步操作 - 全部完成');
+            } catch (error) {
+                log(`测试7: 异步操作失败 - ${error.message}`, false);
+            }
+        }
+        
+        // 事件处理测试
+        function testEvent1() {
+            log('测试8: onclick事件处理 - 正常工作');
+        }
+        
+        // 管理员相关测试
+        async function testAdminLogin() {
+            log('测试11: 管理员登录测试 - 开始');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'zzj20120111'
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success && data.is_admin) {
+                        log(`测试11: 管理员登录成功 - 用户ID: ${data.user_id}, 用户名: ${data.username}`);
+                        window.testAdminId = data.user_id; // 保存用于后续测试
+                    } else {
+                        log(`测试11: 管理员登录失败 - ${data.error || '未知错误'}`, false);
+                    }
+                } else {
+                    log(`测试11: 管理员登录请求失败 - HTTP ${response.status}`, false);
+                }
+            } catch (error) {
+                log(`测试11: 管理员登录异常 - ${error.message}`, false);
+            }
+        }
+        
+        async function testAdminAPI() {
+            log('测试12: 管理员API测试 - 开始');
+            
+            if (!window.testAdminId) {
+                log('测试12: 请先执行管理员登录测试', false);
+                return;
+            }
+            
+            try {
+                // 测试获取用户列表
+                const usersResponse = await fetch(`http://localhost:5000/api/admin/users?admin_id=${window.testAdminId}`);
+                if (usersResponse.ok) {
+                    const usersData = await usersResponse.json();
+                    log(`测试12: 获取用户列表成功 - 共 ${usersData.users.length} 个用户`);
+                } else {
+                    log('测试12: 获取用户列表失败', false);
+                }
+                
+                // 测试获取聊天室列表
+                const roomsResponse = await fetch(`http://localhost:5000/api/admin/rooms?admin_id=${window.testAdminId}`);
+                if (roomsResponse.ok) {
+                    const roomsData = await roomsResponse.json();
+                    log(`测试12: 获取聊天室列表成功 - 共 ${roomsData.rooms.length} 个聊天室`);
+                } else {
+                    log('测试12: 获取聊天室列表失败', false);
+                }
+                
+                log('测试12: 管理员API测试 - 完成');
+            } catch (error) {
+                log(`测试12: 管理员API测试异常 - ${error.message}`, false);
+            }
+        }
+        
+        function testTabSwitch() {
+            log('测试13: 选项卡切换模拟 - 开始');
+            
+            try {
+                // 模拟选项卡切换逻辑
+                const buttons = document.querySelectorAll('button');
+                buttons.forEach(btn => btn.classList.remove('active'));
+                
+                const targetButton = document.querySelector('button[onclick="testTabSwitch()"]');
+                targetButton.classList.add('active');
+                targetButton.style.background = '#28a745';
+                
+                setTimeout(() => {
+                    targetButton.classList.remove('active');
+                    targetButton.style.background = '#007bff';
+                }, 2000);
+                
+                log('测试13: 选项卡切换模拟 - 成功');
+            } catch (error) {
+                log(`测试13: 选项卡切换模拟失败 - ${error.message}`, false);
+            }
+        }
+        
+        // 页面加载完成后的初始化
+        window.onload = function() {
+            log('页面初始化完成');
+            
+            // 设置addEventListener测试
+            const btn9 = document.getElementById('test-btn-9');
+            btn9.addEventListener('click', function() {
+                log('测试9: addEventListener事件 - 正常工作');
+            });
+            
+            // 设置事件冒泡测试
+            const btn10 = document.getElementById('test-btn-10');
+            btn10.addEventListener('click', function(event) {
+                log('测试10: 事件冒泡测试 - 子元素点击');
+                event.stopPropagation();
+            });
+            
+            document.addEventListener('click', function() {
+                // log('全局点击事件触发');
+            });
+            
+            log('所有事件监听器已设置');
+            
+            // 显示测试说明
+            setTimeout(() => {
+                log('=== 诊断开始 ===');
+                log('请依次点击上面的按钮进行测试');
+                log('如果某个按钮无法点击或没有响应，说明存在问题');
+            }, 1000);
+        };
+    </script>
+</body>
+</html>

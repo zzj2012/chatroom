@@ -1,0 +1,70 @@
+/* 新消息通知改进的CSS样式 */
+
+/* 滑入动画 */
+@keyframes slideInNotification {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* 滑出动画 */
+@keyframes slideOutNotification {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+    to {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+}
+
+/* 新消息通知样式优化 */
+.new-message-notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: linear-gradient(135deg, #4CAF50, #45a049);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    z-index: 1000;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(76, 175, 80, 0.3);
+    border-left: 4px solid #388e3c;
+    transition: all 0.3s ease;
+    max-width: 250px;
+    word-wrap: break-word;
+}
+
+.new-message-notification:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 25px rgba(76, 175, 80, 0.4);
+}
+
+/* 避免通知重叠 */
+.new-message-notification + .new-message-notification {
+    top: 80px;
+}
+
+.new-message-notification + .new-message-notification + .new-message-notification {
+    top: 140px;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+    .new-message-notification {
+        right: 10px;
+        top: 10px;
+        font-size: 12px;
+        padding: 10px 16px;
+        max-width: 200px;
+    }
+}

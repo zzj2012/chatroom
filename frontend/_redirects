@@ -1,0 +1,6 @@
+# Netlify重定向文件
+# SPA支持
+/*    /index.html   200
+
+# API代理（如果需要）
+/api/*  https://gcar.pythonanywhere.com/api/:splat  200

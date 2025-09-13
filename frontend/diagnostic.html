@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API连接诊断</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-item {
+            border: 1px solid #ddd;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 5px;
+            background: #f9f9f9;
+        }
+        .test-item.success { border-color: #4CAF50; background: #e8f5e9; }
+        .test-item.error { border-color: #f44336; background: #ffebee; }
+        .test-item.warning { border-color: #ff9800; background: #fff3e0; }
+        .status { font-weight: bold; }
+        .success .status { color: #4CAF50; }
+        .error .status { color: #f44336; }
+        .warning .status { color: #ff9800; }
+        .details { margin-top: 10px; font-size: 14px; color: #666; }
+        .code { background: #f0f0f0; padding: 5px; border-radius: 3px; font-family: monospace; }
+        button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #1976D2; }
+        #results { margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Chatroom Ultra API 连接诊断</h1>
+        <p>这个诊断工具将帮助你找出前端连接PythonAnywhere API的问题。</p>
+        
+        <button onclick="runDiagnostics()">🚀 开始诊断</button>
+        <button onclick="clearResults()">🗑️ 清除结果</button>
+        
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const API_URL = 'https://gcar.pythonanywhere.com';
+        const API_BASE = `${API_URL}/api`;
+
+        async function runDiagnostics() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<h2>🔍 诊断中...</h2>';
+
+            const tests = [
+                {
+                    name: '基础连接测试',
+                    test: () => testBasicConnection()
+                },
+                {
+                    name: 'CORS 配置测试',
+                    test: () => testCORS()
+                },
+                {
+                    name: '用户搜索API测试',
+                    test: () => testUserSearchAPI()
+                },
+                {
+                    name: '登录API测试',
+                    test: () => testLoginAPI()
+                },
+                {
+                    name: '注册API测试',
+                    test: () => testRegisterAPI()
+                },
+                {
+                    name: '浏览器网络检查',
+                    test: () => testBrowserNetwork()
+                }
+            ];
+
+            const results = [];
+            
+            for (const test of tests) {
+                try {
+                    const result = await test.test();
+                    results.push({
+                        name: test.name,
+                        ...result
+                    });
+                } catch (error) {
+                    results.push({
+                        name: test.name,
+                        status: 'error',
+                        message: `测试异常: ${error.message}`,
+                        details: error.toString()
+                    });
+                }
+            }
+
+            displayResults(results);
+        }
+
+        async function testBasicConnection() {
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000);
+                
+                const response = await fetch(API_URL, {
+                    method: 'GET',
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+                
+                return {
+                    status: response.ok ? 'success' : 'warning',
+                    message: `服务器响应: ${response.status} ${response.statusText}`,
+                    details: `URL: ${API_URL}`
+                };
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    return {
+                        status: 'error',
+                        message: '连接超时（5秒）',
+                        details: '可能的原因：网络问题或服务器无响应'
+                    };
+                }
+                return {
+                    status: 'error',
+                    message: `连接失败: ${error.message}`,
+                    details: '可能的原因：网络问题、CORS错误或服务器关闭'
+                };
+            }
+        }
+
+        async function testCORS() {
+            try {
+                const response = await fetch(`${API_BASE}/search_users?query=test`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                return {
+                    status: 'success',
+                    message: 'CORS配置正常',
+                    details: `状态码: ${response.status}`
+                };
+            } catch (error) {
+                if (error.message.includes('CORS')) {
+                    return {
+                        status: 'error',
+                        message: 'CORS配置有问题',
+                        details: '服务器需要配置正确的CORS头部'
+                    };
+                }
+                return {
+                    status: 'warning',
+                    message: '无法确定CORS状态',
+                    details: error.message
+                };
+            }
+        }
+
+        async function testUserSearchAPI() {
+            try {
+                const response = await fetch(`${API_BASE}/search_users?query=admin`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    return {
+                        status: 'success',
+                        message: '用户搜索API正常工作',
+                        details: `返回 ${data.users ? data.users.length : 0} 个用户`
+                    };
+                } else {
+                    return {
+                        status: 'warning',
+                        message: `API返回错误: ${data.error || response.statusText}`,
+                        details: `状态码: ${response.status}`
+                    };
+                }
+            } catch (error) {
+                return {
+                    status: 'error',
+                    message: '用户搜索API测试失败',
+                    details: error.message
+                };
+            }
+        }
+
+        async function testLoginAPI() {
+            try {
+                const response = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: 'test_diagnostic_user',
+                        password: 'test_password'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.status === 401 || data.error) {
+                    return {
+                        status: 'success',
+                        message: '登录API正常响应（预期的认证失败）',
+                        details: `错误消息: ${data.error}`
+                    };
+                } else {
+                    return {
+                        status: 'warning',
+                        message: '登录API响应异常',
+                        details: `状态码: ${response.status}`
+                    };
+                }
+            } catch (error) {
+                return {
+                    status: 'error',
+                    message: '登录API测试失败',
+                    details: error.message
+                };
+            }
+        }
+
+        async function testRegisterAPI() {
+            try {
+                const response = await fetch(`${API_BASE}/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: '',
+                        password: ''
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.status === 400 && data.error) {
+                    return {
+                        status: 'success',
+                        message: '注册API正常响应（预期的验证失败）',
+                        details: `错误消息: ${data.error}`
+                    };
+                } else {
+                    return {
+                        status: 'warning',
+                        message: '注册API响应异常',
+                        details: `状态码: ${response.status}`
+                    };
+                }
+            } catch (error) {
+                return {
+                    status: 'error',
+                    message: '注册API测试失败',
+                    details: error.message
+                };
+            }
+        }
+
+        async function testBrowserNetwork() {
+            const userAgent = navigator.userAgent;
+            const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+            
+            let details = `用户代理: ${userAgent.substring(0, 100)}...`;
+            
+            if (connection) {
+                details += `\n网络类型: ${connection.effectiveType || connection.type || '未知'}`;
+                details += `\n估计速度: ${connection.downlink || '未知'} Mbps`;
+            }
+            
+            return {
+                status: 'success',
+                message: '浏览器网络信息收集完成',
+                details: details
+            };
+        }
+
+        function displayResults(results) {
+            const resultsDiv = document.getElementById('results');
+            
+            let html = '<h2>📋 诊断结果</h2>';
+            
+            const successCount = results.filter(r => r.status === 'success').length;
+            const totalCount = results.length;
+            
+            html += `<p><strong>总体状态:</strong> ${successCount}/${totalCount} 项测试通过</p>`;
+            
+            results.forEach(result => {
+                html += `
+                    <div class="test-item ${result.status}">
+                        <div class="status">
+                            ${result.status === 'success' ? '✅' : result.status === 'warning' ? '⚠️' : '❌'} 
+                            ${result.name}
+                        </div>
+                        <div><strong>${result.message}</strong></div>
+                        <div class="details"><code>${result.details || ''}</code></div>
+                    </div>
+                `;
+            });
+            
+            // 添加建议
+            html += '<h3>💡 建议和解决方案</h3>';
+            
+            const errorCount = results.filter(r => r.status === 'error').length;
+            const warningCount = results.filter(r => r.status === 'warning').length;
+            
+            if (errorCount === 0 && warningCount === 0) {
+                html += '<div class="test-item success">🎉 所有测试都通过了！API连接正常。</div>';
+            } else {
+                if (errorCount > 0) {
+                    html += `
+                        <div class="test-item error">
+                            <strong>发现 ${errorCount} 个严重问题：</strong>
+                            <ul>
+                                <li>检查PythonAnywhere上的应用是否正在运行</li>
+                                <li>检查WSGI配置文件</li>
+                                <li>查看PythonAnywhere的错误日志</li>
+                                <li>确认网络连接正常</li>
+                            </ul>
+                        </div>
+                    `;
+                }
+                
+                if (warningCount > 0) {
+                    html += `
+                        <div class="test-item warning">
+                            <strong>发现 ${warningCount} 个警告：</strong>
+                            <ul>
+                                <li>某些API端点可能需要更新</li>
+                                <li>检查API响应格式是否正确</li>
+                                <li>可能需要重新部署代码到PythonAnywhere</li>
+                            </ul>
+                        </div>
+                    `;
+                }
+            }
+            
+            resultsDiv.innerHTML = html;
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netlify部署诊断</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background: #e8f5e9; border: 1px solid #4CAF50; color: #2e7d32; }
+        .error { background: #ffebee; border: 1px solid #f44336; color: #c62828; }
+        .warning { background: #fff3e0; border: 1px solid #ff9800; color: #ef6c00; }
+        .info { background: #e3f2fd; border: 1px solid #2196F3; color: #1565c0; }
+        button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #1976D2; }
+        pre { background: #f0f0f0; padding: 10px; border-radius: 5px; overflow-x: auto; }
+        .section { margin: 20px 0; border-top: 1px solid #ddd; padding-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌐 Netlify部署诊断工具</h1>
+        
+        <div class="section">
+            <h2>📍 当前环境信息</h2>
+            <div id="env-info">
+                <p><strong>当前URL:</strong> <span id="current-url"></span></p>
+                <p><strong>协议:</strong> <span id="protocol"></span></p>
+                <p><strong>域名:</strong> <span id="hostname"></span></p>
+                <p><strong>是否Netlify:</strong> <span id="is-netlify"></span></p>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>🔧 诊断测试</h2>
+            <button onclick="runAllTests()">开始全面诊断</button>
+            <button onclick="testAPI()">测试API连接</button>
+            <button onclick="testCORS()">测试CORS</button>
+            <button onclick="testFiles()">测试文件加载</button>
+            <div id="test-results"></div>
+        </div>
+        
+        <div class="section">
+            <h2>📋 常见问题解决方案</h2>
+            <div id="solutions">
+                <!-- 解决方案将在这里显示 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 配置
+        const API_URL = 'https://gcar.pythonanywhere.com';
+        const API_BASE = API_URL + '/api';
+
+        // 显示环境信息
+        function showEnvironmentInfo() {
+            document.getElementById('current-url').textContent = window.location.href;
+            document.getElementById('protocol').textContent = window.location.protocol;
+            document.getElementById('hostname').textContent = window.location.hostname;
+            
+            const isNetlify = window.location.hostname.includes('netlify') || 
+                            window.location.hostname.includes('netlifyweb');
+            document.getElementById('is-netlify').textContent = isNetlify ? '是' : '否';
+            
+            if (isNetlify) {
+                document.getElementById('is-netlify').style.color = '#4CAF50';
+            }
+        }
+
+        // 运行所有测试
+        async function runAllTests() {
+            const resultsDiv = document.getElementById('test-results');
+            resultsDiv.innerHTML = '<h3>🔍 诊断进行中...</h3>';
+            
+            const tests = [
+                { name: 'API基础连接', func: testAPIConnection },
+                { name: 'CORS配置', func: testCORSConfig },
+                { name: '文件加载', func: testFileLoading },
+                { name: '网络状态', func: testNetworkStatus },
+                { name: '浏览器兼容性', func: testBrowserCompatibility }
+            ];
+            
+            let html = '<h3>📊 诊断结果</h3>';
+            
+            for (const test of tests) {
+                try {
+                    const result = await test.func();
+                    html += formatTestResult(test.name, result);
+                } catch (error) {
+                    html += formatTestResult(test.name, {
+                        status: 'error',
+                        message: '测试失败: ' + error.message
+                    });
+                }
+            }
+            
+            resultsDiv.innerHTML = html;
+            showSolutions();
+        }
+
+        // 测试API连接
+        async function testAPIConnection() {
+            try {
+                const response = await fetch(API_BASE + '/search_users?query=test', {
+                    method: 'GET',
+                    mode: 'cors'
+                });
+                
+                if (response.ok) {
+                    return {
+                        status: 'success',
+                        message: 'API连接正常',
+                        details: `状态码: ${response.status}`
+                    };
+                } else {
+                    return {
+                        status: 'warning',
+                        message: `API响应异常: ${response.status}`,
+                        details: '可能是服务器问题或CORS配置问题'
+                    };
+                }
+            } catch (error) {
+                return {
+                    status: 'error',
+                    message: 'API连接失败',
+                    details: error.message
+                };
+            }
+        }
+
+        // 测试CORS配置
+        async function testCORSConfig() {
+            try {
+                const response = await fetch(API_BASE + '/search_users?query=test', {
+                    method: 'GET',
+                    mode: 'cors',
+                    headers: {
+                        'Origin': window.location.origin
+                    }
+                });
+                
+                return {
+                    status: 'success',
+                    message: 'CORS配置正常',
+                    details: `来源: ${window.location.origin}`
+                };
+            } catch (error) {
+                if (error.message.includes('CORS')) {
+                    return {
+                        status: 'error',
+                        message: 'CORS配置错误',
+                        details: '服务器不允许来自当前域名的跨域请求'
+                    };
+                } else {
+                    return {
+                        status: 'warning',
+                        message: '无法确定CORS状态',
+                        details: error.message
+                    };
+                }
+            }
+        }
+
+        // 测试文件加载
+        function testFileLoading() {
+            const stylesheets = document.querySelectorAll('link[rel="stylesheet"]');
+            const scripts = document.querySelectorAll('script[src]');
+            
+            let loadedFiles = 0;
+            let totalFiles = stylesheets.length + scripts.length;
+            
+            // 简单的文件存在性检查
+            if (totalFiles === 0) {
+                return {
+                    status: 'warning',
+                    message: '未发现外部CSS/JS文件',
+                    details: '可能所有样式和脚本都是内联的'
+                };
+            }
+            
+            return {
+                status: 'success',
+                message: `发现 ${totalFiles} 个外部资源文件`,
+                details: `${stylesheets.length} 个CSS文件, ${scripts.length} 个JS文件`
+            };
+        }
+
+        // 测试网络状态
+        function testNetworkStatus() {
+            const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+            
+            if (connection) {
+                return {
+                    status: 'info',
+                    message: '网络信息获取成功',
+                    details: `类型: ${connection.effectiveType || connection.type}, 速度: ${connection.downlink || '未知'} Mbps`
+                };
+            } else {
+                return {
+                    status: 'warning',
+                    message: '无法获取网络信息',
+                    details: '浏览器不支持网络信息API'
+                };
+            }
+        }
+
+        // 测试浏览器兼容性
+        function testBrowserCompatibility() {
+            const features = {
+                'Fetch API': typeof fetch !== 'undefined',
+                'Promise': typeof Promise !== 'undefined',
+                'Arrow Functions': (() => true)(),
+                'LocalStorage': typeof localStorage !== 'undefined',
+                'JSON': typeof JSON !== 'undefined'
+            };
+            
+            const unsupported = Object.entries(features)
+                .filter(([name, supported]) => !supported)
+                .map(([name]) => name);
+            
+            if (unsupported.length === 0) {
+                return {
+                    status: 'success',
+                    message: '浏览器兼容性良好',
+                    details: '所有必需功能都受支持'
+                };
+            } else {
+                return {
+                    status: 'error',
+                    message: '浏览器兼容性问题',
+                    details: `不支持: ${unsupported.join(', ')}`
+                };
+            }
+        }
+
+        // 格式化测试结果
+        function formatTestResult(name, result) {
+            const statusClass = result.status;
+            const icon = {
+                'success': '✅',
+                'warning': '⚠️',
+                'error': '❌',
+                'info': 'ℹ️'
+            }[result.status] || '•';
+            
+            return `
+                <div class="status ${statusClass}">
+                    <strong>${icon} ${name}</strong><br>
+                    ${result.message}<br>
+                    <small>${result.details || ''}</small>
+                </div>
+            `;
+        }
+
+        // 显示解决方案
+        function showSolutions() {
+            const solutionsDiv = document.getElementById('solutions');
+            
+            const isNetlify = window.location.hostname.includes('netlify');
+            
+            let html = '';
+            
+            if (isNetlify) {
+                html += `
+                    <div class="status info">
+                        <h4>🎯 Netlify特定解决方案</h4>
+                        <p><strong>1. CORS配置更新</strong></p>
+                        <p>在PythonAnywhere的app_pythonanywhere.py中添加Netlify域名到CORS配置：</p>
+                        <pre>
+# 更新CORS配置以允许Netlify域名
+@app.after_request
+def after_request(response):
+    # 允许所有域名（开发阶段）
+    response.headers.add('Access-Control-Allow-Origin', '*')
+    # 或者指定Netlify域名
+    # response.headers.add('Access-Control-Allow-Origin', '${window.location.origin}')
+    response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
+    response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS')
+    return response</pre>
+                        
+                        <p><strong>2. 检查部署配置</strong></p>
+                        <p>确保netlify.toml文件配置正确，特别是发布目录设置为 "frontend"</p>
+                        
+                        <p><strong>3. 文件路径检查</strong></p>
+                        <p>确保所有的CSS和JS文件路径在Netlify上是正确的</p>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="status warning">
+                        <h4>⚠️ 非Netlify环境</h4>
+                        <p>当前页面不是从Netlify访问的。如果你正在测试Netlify部署，请使用Netlify提供的URL。</p>
+                    </div>
+                `;
+            }
+            
+            html += `
+                <div class="status info">
+                    <h4>🔧 通用解决方案</h4>
+                    <p><strong>1. 清除缓存</strong></p>
+                    <p>在浏览器中按 Ctrl+F5 (Windows) 或 Cmd+Shift+R (Mac) 强制刷新</p>
+                    
+                    <p><strong>2. 检查控制台错误</strong></p>
+                    <p>按F12打开开发者工具，查看Console和Network标签页的错误信息</p>
+                    
+                    <p><strong>3. 验证API可访问性</strong></p>
+                    <p>直接访问 <a href="${API_URL}" target="_blank">${API_URL}</a> 确认API服务器正常</p>
+                </div>
+            `;
+            
+            solutionsDiv.innerHTML = html;
+        }
+
+        // 页面加载时运行
+        document.addEventListener('DOMContentLoaded', function() {
+            showEnvironmentInfo();
+        });
+
+        // 简化的单独测试函数
+        async function testAPI() {
+            const result = await testAPIConnection();
+            document.getElementById('test-results').innerHTML = 
+                '<h3>API测试结果</h3>' + formatTestResult('API连接', result);
+        }
+
+        async function testCORS() {
+            const result = await testCORSConfig();
+            document.getElementById('test-results').innerHTML = 
+                '<h3>CORS测试结果</h3>' + formatTestResult('CORS配置', result);
+        }
+
+        function testFiles() {
+            const result = testFileLoading();
+            document.getElementById('test-results').innerHTML = 
+                '<h3>文件测试结果</h3>' + formatTestResult('文件加载', result);
+        }
+    </script>
+</body>
+</html>

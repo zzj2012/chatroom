@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API测试</title>
+</head>
+<body>
+    <h1>聊天室API测试</h1>
+    <button onclick="testRegister()">测试注册</button>
+    <button onclick="testLogin()">测试登录</button>
+    <div id="results"></div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:5000/api';
+        
+        async function testRegister() {
+            const results = document.getElementById('results');
+            results.innerHTML = '正在测试注册...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: 'testuser' + Date.now(),
+                        password: 'testpass'
+                    })
+                });
+                
+                const data = await response.json();
+                results.innerHTML = `注册结果: ${response.status} - ${JSON.stringify(data)}`;
+                
+                if (response.ok) {
+                    window.testUserId = data.user.id;
+                }
+            } catch (error) {
+                results.innerHTML = `注册错误: ${error.message}`;
+            }
+        }
+        
+        async function testLogin() {
+            const results = document.getElementById('results');
+            results.innerHTML = '正在测试登录...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        username: 'testuser',
+                        password: 'testpass'
+                    })
+                });
+                
+                const data = await response.json();
+                results.innerHTML = `登录结果: ${response.status} - ${JSON.stringify(data)}`;
+            } catch (error) {
+                results.innerHTML = `登录错误: ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>

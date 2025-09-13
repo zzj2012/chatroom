@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员控制台 - 调试版</title>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+        }
+        
+        .btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px 5px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+        
+        .btn.success { background: #28a745; }
+        .btn.warning { background: #ffc107; color: #333; }
+        .btn.danger { background: #dc3545; }
+        
+        .debug-log {
+            background: rgba(0, 0, 0, 0.7);
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        
+        .status {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛡️ 管理员控制台 - 调试版</h1>
+        
+        <div class="status">
+            <h3>当前状态</h3>
+            <p>用户ID: <span id="user-id-display">未设置</span></p>
+            <p>管理员名称: <span id="admin-name-display">未登录</span></p>
+            <p>登录状态: <span id="login-status">未知</span></p>
+        </div>
+        
+        <div style="margin: 20px 0;">
+            <button onclick="debugLogin()" class="btn warning">🔐 测试登录</button>
+            <button onclick="debugLoadUsers()" class="btn success">👥 测试加载用户</button>
+            <button onclick="debugLoadRooms()" class="btn success">🏠 测试加载聊天室</button>
+            <button onclick="debugRefreshRooms()" class="btn">🔄 测试刷新聊天室</button>
+            <button onclick="clearLog()" class="btn danger">🧹 清空日志</button>
+        </div>
+        
+        <div class="debug-log" id="debug-log">
+            <strong>调试日志:</strong><br>
+        </div>
+    </div>
+
+    <script>
+        // API 基础URL
+        const API_BASE = 'http://localhost:5000/api';
+        let currentUserId = null;
+        
+        // 日志函数
+        function log(message, type = 'info') {
+            const logElement = document.getElementById('debug-log');
+            const timestamp = new Date().toLocaleTimeString();
+            const color = type === 'error' ? '#ff4757' : type === 'success' ? '#2ed573' : '#00ff00';
+            logElement.innerHTML += `<span style="color: ${color}">[${timestamp}] ${message}</span><br>`;
+            logElement.scrollTop = logElement.scrollHeight;
+            console.log(`[${timestamp}] ${message}`);
+        }
+        
+        function clearLog() {
+            document.getElementById('debug-log').innerHTML = '<strong>调试日志:</strong><br>';
+        }
+        
+        function updateStatus() {
+            document.getElementById('user-id-display').textContent = currentUserId || '未设置';
+            document.getElementById('admin-name-display').textContent = currentUserId ? '已登录' : '未登录';
+            document.getElementById('login-status').textContent = currentUserId ? '✅ 已登录' : '❌ 未登录';
+        }
+        
+        // 测试登录
+        async function debugLogin() {
+            log('🔐 开始测试管理员登录...');
+            
+            try {
+                const response = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'zzj20120111'
+                    })
+                });
+
+                log(`登录请求状态码: ${response.status}`);
+                
+                if (!response.ok) {
+                    log(`登录请求失败: HTTP ${response.status}`, 'error');
+                    return;
+                }
+
+                const data = await response.json();
+                log(`登录响应数据: ${JSON.stringify(data)}`);
+
+                if (data.success && data.is_admin) {
+                    currentUserId = data.user_id;
+                    log(`✅ 管理员登录成功! 用户ID: ${currentUserId}`, 'success');
+                    updateStatus();
+                } else {
+                    log(`❌ 登录失败: ${data.error || '未知错误'}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ 登录过程中发生错误: ${error.message}`, 'error');
+            }
+        }
+        
+        // 测试加载用户
+        async function debugLoadUsers() {
+            if (!currentUserId) {
+                log('❌ 请先登录', 'error');
+                return;
+            }
+            
+            log('👥 开始测试加载用户列表...');
+            
+            try {
+                const url = `${API_BASE}/admin/users?admin_id=${currentUserId}`;
+                log(`请求URL: ${url}`);
+                
+                const response = await fetch(url);
+                log(`用户列表请求状态码: ${response.status}`);
+                
+                if (!response.ok) {
+                    log(`用户列表请求失败: HTTP ${response.status}`, 'error');
+                    return;
+                }
+
+                const data = await response.json();
+                log(`用户列表响应: ${JSON.stringify(data, null, 2)}`);
+
+                if (data.error) {
+                    log(`❌ 用户列表错误: ${data.error}`, 'error');
+                } else if (data.users) {
+                    log(`✅ 成功获取 ${data.users.length} 个用户`, 'success');
+                    data.users.forEach((user, index) => {
+                        log(`用户${index + 1}: ID=${user.id}, 用户名=${user.username}, 管理员=${user.is_admin}`);
+                    });
+                } else {
+                    log('❌ 响应中没有用户数据', 'error');
+                }
+            } catch (error) {
+                log(`❌ 加载用户失败: ${error.message}`, 'error');
+            }
+        }
+        
+        // 测试加载聊天室
+        async function debugLoadRooms() {
+            if (!currentUserId) {
+                log('❌ 请先登录', 'error');
+                return;
+            }
+            
+            log('🏠 开始测试加载聊天室列表...');
+            
+            try {
+                const url = `${API_BASE}/admin/rooms?admin_id=${currentUserId}`;
+                log(`请求URL: ${url}`);
+                
+                const response = await fetch(url);
+                log(`聊天室列表请求状态码: ${response.status}`);
+                
+                if (!response.ok) {
+                    log(`聊天室列表请求失败: HTTP ${response.status}`, 'error');
+                    return;
+                }
+
+                const data = await response.json();
+                log(`聊天室列表响应: ${JSON.stringify(data, null, 2)}`);
+
+                if (data.error) {
+                    log(`❌ 聊天室列表错误: ${data.error}`, 'error');
+                } else if (data.rooms) {
+                    log(`✅ 成功获取 ${data.rooms.length} 个聊天室`, 'success');
+                    data.rooms.forEach((room, index) => {
+                        log(`聊天室${index + 1}: ID=${room.id}, 名称=${room.name}, 成员数=${room.member_count || 0}`);
+                    });
+                } else {
+                    log('❌ 响应中没有聊天室数据', 'error');
+                }
+            } catch (error) {
+                log(`❌ 加载聊天室失败: ${error.message}`, 'error');
+            }
+        }
+        
+        // 测试刷新聊天室
+        async function debugRefreshRooms() {
+            if (!currentUserId) {
+                log('❌ 请先登录', 'error');
+                return;
+            }
+            
+            log('🔄 开始测试刷新聊天室列表...');
+            
+            try {
+                const url = `${API_BASE}/rooms?user_id=${currentUserId}`;
+                log(`请求URL: ${url}`);
+                
+                const response = await fetch(url);
+                log(`刷新聊天室请求状态码: ${response.status}`);
+                
+                if (!response.ok) {
+                    log(`刷新聊天室请求失败: HTTP ${response.status}`, 'error');
+                    return;
+                }
+
+                const data = await response.json();
+                log(`刷新聊天室响应: ${JSON.stringify(data, null, 2)}`);
+
+                if (data.error) {
+                    log(`❌ 刷新聊天室错误: ${data.error}`, 'error');
+                } else if (data.rooms) {
+                    log(`✅ 成功刷新 ${data.rooms.length} 个聊天室`, 'success');
+                } else {
+                    log('❌ 响应中没有聊天室数据', 'error');
+                }
+            } catch (error) {
+                log(`❌ 刷新聊天室失败: ${error.message}`, 'error');
+            }
+        }
+        
+        // 页面加载完成
+        window.onload = function() {
+            log('🚀 调试页面加载完成');
+            log('请先点击"测试登录"按钮进行登录');
+            updateStatus();
+        };
+    </script>
+</body>
+</html>

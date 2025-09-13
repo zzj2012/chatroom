@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员控制台</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .admin-container {
+            display: flex;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .admin-sidebar {
+            width: 300px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 0 20px 20px 0;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+        }
+        
+        .admin-main {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .admin-header {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: white;
+        }
+        
+        .admin-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            color: white;
+        }
+        
+        .admin-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .admin-tab {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .admin-tab.active {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .admin-content {
+            display: none;
+        }
+        
+        .admin-content.active {
+            display: block;
+        }
+        
+        .user-card, .room-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .card-info {
+            flex: 1;
+        }
+        
+        .card-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .admin-btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .admin-btn.danger {
+            background: #ff4757;
+            color: white;
+        }
+        
+        .admin-btn.warning {
+            background: #ffa502;
+            color: white;
+        }
+        
+        .admin-btn.success {
+            background: #2ed573;
+            color: white;
+        }
+        
+        .admin-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .warning-input {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .room-list-item {
+            cursor: pointer;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            transition: background 0.3s ease;
+        }
+        
+        .room-list-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .room-list-item.selected {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        /* 模态框样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+        
+        .modal-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 15% auto;
+            padding: 20px;
+            border-radius: 15px;
+            width: 400px;
+            max-width: 90%;
+            color: white;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            position: relative;
+        }
+        
+        .close {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+        
+        .close:hover {
+            color: #ff4757;
+        }
+        
+        .modal-actions {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .modal-actions button {
+            margin: 0 10px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-danger {
+            background: #ff4757;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #ff3742;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- 管理员侧边栏 -->
+        <div class="admin-sidebar">
+            <div class="admin-header">
+                <h2>🛡️ 管理员控制台</h2>
+                <p id="admin-name">管理员</p>
+                <button onclick="testClick()" class="btn btn-small" style="background: #28a745; margin: 5px;">点击测试</button>
+                <button onclick="logout()" class="btn btn-small">退出登录</button>
+            </div>
+            
+            <div class="admin-section">
+                <h4>聊天室列表</h4>
+                <div id="admin-room-list" class="room-list"></div>
+                <button onclick="refreshRooms()" class="btn btn-small">刷新列表</button>
+            </div>
+            
+            <div class="admin-section">
+                <h4>快速警告</h4>
+                <select id="quick-warning-select" class="warning-input">
+                    <option value="">选择预设警告</option>
+                    <option value="请遵守聊天室规则">请遵守聊天室规则</option>
+                    <option value="禁止发送不当内容">禁止发送不当内容</option>
+                    <option value="请保持文明聊天">请保持文明聊天</option>
+                    <option value="请勿刷屏">请勿刷屏</option>
+                </select>
+                <input type="text" id="custom-warning" class="warning-input" placeholder="或输入自定义警告">
+                <button onclick="sendQuickWarning()" class="admin-btn warning">发送警告</button>
+            </div>
+        </div>
+        
+        <!-- 管理员主区域 -->
+        <div class="admin-main">
+            <!-- 统计面板 -->
+            <div class="admin-section">
+                <h3>系统统计</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="total-users">0</div>
+                        <div>总用户数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="total-rooms">0</div>
+                        <div>总聊天室数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="online-users">-</div>
+                        <div>在线用户</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 选项卡 -->
+            <div class="admin-tabs">
+                <button class="admin-tab active" onclick="showTab('users', this)">用户管理</button>
+                <button class="admin-tab" onclick="showTab('rooms', this)">聊天室管理</button>
+                <button class="admin-tab" onclick="showTab('chat', this)">聊天监控</button>
+            </div>
+            
+            <!-- 用户管理 -->
+            <div id="users-content" class="admin-content active">
+                <div class="admin-section">
+                    <h3>用户管理</h3>
+                    <div id="users-list"></div>
+                </div>
+            </div>
+            
+            <!-- 聊天室管理 -->
+            <div id="rooms-content" class="admin-content">
+                <div class="admin-section">
+                    <h3>聊天室管理</h3>
+                    <div id="rooms-list"></div>
+                </div>
+            </div>
+            
+            <!-- 聊天监控 -->
+            <div id="chat-content" class="admin-content">
+                <div class="admin-section">
+                    <h3>聊天监控</h3>
+                    <div id="selected-room-info">
+                        <p>请从左侧选择一个聊天室进行监控</p>
+                    </div>
+                    <div id="messages-container" class="messages-container" style="height: 400px; overflow-y: auto; background: rgba(255,255,255,0.1); border-radius: 10px; padding: 15px;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 确认删除模态框 -->
+    <div id="confirm-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('confirm-modal')">&times;</span>
+            <h3>确认操作</h3>
+            <p id="confirm-message">确定要执行此操作吗？</p>
+            <div class="modal-actions">
+                <button onclick="closeModal('confirm-modal')" class="btn">取消</button>
+                <button id="confirm-btn" class="btn btn-danger">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // API 基础URL
+        const API_BASE = 'http://localhost:5000/api';
+        
+        let currentUserId = null;
+        let selectedRoomId = null;
+        let messageRefreshInterval = null;
+        
+        // 点击测试函数
+        function testClick() {
+            console.log('点击测试函数被调用');
+            alert('点击功能正常工作！所有按键都应该可以响应。');
+        }
+        
+        // 退出登录函数
+        function logout() {
+            console.log('退出登录函数被调用');
+            if (confirm('确定要退出登录吗？')) {
+                localStorage.removeItem('userInfo');
+                window.location.href = 'index.html';
+            }
+        }
+        
+        // 页面加载时检查登录状态
+        window.onload = function() {
+            console.log('管理员页面加载中...');
+            
+            const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
+            console.log('从localStorage获取的用户信息:', userInfo);
+            
+            // 如果没有用户信息，尝试手动设置管理员信息进行测试
+            if (!userInfo.user_id || !userInfo.is_admin) {
+                console.warn('localStorage中没有管理员信息，尝试自动登录...');
+                
+                // 尝试自动登录管理员账户
+                autoAdminLogin();
+                return;
+            }
+            
+            currentUserId = userInfo.user_id;
+            document.getElementById('admin-name').textContent = userInfo.username;
+            
+            console.log('开始加载管理员数据...');
+            loadUsers();
+            loadRooms();
+            refreshRooms();
+        };
+        
+        // 自动管理员登录函数
+        async function autoAdminLogin() {
+            try {
+                console.log('🔐 尝试自动登录管理员...');
+                const response = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'zzj20120111'
+                    })
+                });
+
+                console.log('登录响应状态码:', response.status);
+                
+                if (!response.ok) {
+                    console.error('登录请求失败:', response.status);
+                    alert('无法连接到服务器，请检查网络连接');
+                    return;
+                }
+
+                const data = await response.json();
+                console.log('🔍 自动登录响应:', data);
+                
+                if (data.success && data.is_admin) {
+                    // 保存用户信息到localStorage
+                    const userInfo = {
+                        user_id: data.user_id,
+                        username: data.username,
+                        is_admin: data.is_admin
+                    };
+                    localStorage.setItem('userInfo', JSON.stringify(userInfo));
+                    
+                    currentUserId = data.user_id;
+                    document.getElementById('admin-name').textContent = data.username;
+                    
+                    console.log('✅ 自动登录成功，开始加载管理员数据...');
+                    console.log('设置currentUserId:', currentUserId);
+                    
+                    // 确保currentUserId已设置后再加载数据
+                    setTimeout(() => {
+                        console.log('🔄 开始加载数据，currentUserId:', currentUserId);
+                        loadUsers();
+                        loadRooms();
+                        refreshRooms();
+                    }, 200);
+                } else {
+                    console.error('❌ 自动登录失败:', data.error);
+                    alert('管理员登录失败，请检查账户设置');
+                    window.location.href = 'index.html';
+                }
+            } catch (error) {
+                console.error('❌ 自动登录过程中发生错误:', error);
+                alert('无法连接到服务器，请检查网络连接');
+                window.location.href = 'index.html';
+            }
+        }
+        
+        // 切换选项卡
+        function showTab(tabName, element) {
+            console.log('切换到选项卡:', tabName, '元素:', element);
+            
+            try {
+                // 移除所有选项卡的活动状态
+                document.querySelectorAll('.admin-tab').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                
+                // 移除所有内容区域的活动状态
+                document.querySelectorAll('.admin-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                
+                // 设置当前选项卡为活动状态
+                if (element) {
+                    element.classList.add('active');
+                    console.log('设置选项卡活动状态:', element);
+                }
+                
+                // 显示对应的内容区域
+                const contentElement = document.getElementById(tabName + '-content');
+                if (contentElement) {
+                    contentElement.classList.add('active');
+                    console.log('显示内容区域:', tabName + '-content');
+                } else {
+                    console.warn('找不到内容区域:', tabName + '-content');
+                }
+                
+                // 特殊处理聊天监控选项卡
+                if (tabName === 'chat' && selectedRoomId) {
+                    startMessageRefresh();
+                } else {
+                    stopMessageRefresh();
+                }
+                
+                // 当切换到对应选项卡时重新加载数据
+                if (currentUserId) {
+                    if (tabName === 'users') {
+                        console.log('切换到用户管理，重新加载用户列表');
+                        loadUsers();
+                    } else if (tabName === 'rooms') {
+                        console.log('切换到聊天室管理，重新加载聊天室列表');
+                        loadRooms();
+                    }
+                } else {
+                    console.warn('currentUserId未设置，无法加载数据');
+                }
+                
+                console.log('选项卡切换完成:', tabName);
+            } catch (error) {
+                console.error('切换选项卡时发生错误:', error);
+            }
+        }
+        
+        // 加载所有用户
+        async function loadUsers() {
+            if (!currentUserId) {
+                console.warn('⚠️ currentUserId未设置，无法加载用户列表');
+                alert('请先登录');
+                return;
+            }
+            
+            console.log('👥 开始加载用户列表，当前用户ID:', currentUserId);
+            
+            try {
+                const url = `${API_BASE}/admin/users?admin_id=${currentUserId}`;
+                console.log('请求URL:', url);
+                
+                const response = await fetch(url);
+                console.log('用户列表响应状态:', response.status);
+                
+                if (!response.ok) {
+                    console.error('用户列表请求失败:', response.status);
+                    alert(`请求失败: HTTP ${response.status}`);
+                    return;
+                }
+                
+                const data = await response.json();
+                console.log('用户列表数据:', data);
+                
+                if (data.error) {
+                    console.error('用户列表错误:', data.error);
+                    alert(data.error);
+                    return;
+                }
+                
+                const usersList = document.getElementById('users-list');
+                if (!usersList) {
+                    console.error('找不到用户列表容器');
+                    return;
+                }
+                
+                usersList.innerHTML = '';
+                
+                let nonAdminCount = 0;
+                data.users.forEach(user => {
+                    if (user.is_admin) return; // 不显示管理员账户
+                    
+                    nonAdminCount++;
+                    const userCard = document.createElement('div');
+                    userCard.className = 'user-card';
+                    userCard.innerHTML = `
+                        <div class="card-info">
+                            <h4>${user.username}</h4>
+                            <p>用户ID: ${user.id}</p>
+                            <p>加入时间: ${new Date(user.created_at).toLocaleDateString()}</p>
+                            <p>聊天室数量: ${user.room_count || 0}</p>
+                        </div>
+                        <div class="card-actions">
+                            <button onclick="deleteUser(${user.id}, '${user.username}')" class="admin-btn danger">删除用户</button>
+                        </div>
+                    `;
+                    usersList.appendChild(userCard);
+                });
+                
+                // 更新统计
+                const totalUsersElement = document.getElementById('total-users');
+                if (totalUsersElement) {
+                    totalUsersElement.textContent = nonAdminCount;
+                }
+                
+                console.log(`用户列表加载完成，显示 ${nonAdminCount} 个普通用户`);
+            } catch (error) {
+                console.error('加载用户失败:', error);
+                const usersList = document.getElementById('users-list');
+                if (usersList) {
+                    usersList.innerHTML = '<div style="color: red; padding: 20px;">加载用户列表失败：' + error.message + '</div>';
+                }
+            }
+        }
+        
+        // 加载所有聊天室
+        async function loadRooms() {
+            if (!currentUserId) {
+                console.warn('⚠️ currentUserId未设置，无法加载聊天室列表');
+                alert('请先登录');
+                return;
+            }
+            
+            console.log('🏠 开始加载聊天室列表，当前用户ID:', currentUserId);
+            
+            try {
+                const url = `${API_BASE}/admin/rooms?admin_id=${currentUserId}`;
+                console.log('请求URL:', url);
+                
+                const response = await fetch(url);
+                console.log('聊天室列表响应状态:', response.status);
+                
+                if (!response.ok) {
+                    console.error('聊天室列表请求失败:', response.status);
+                    alert(`请求失败: HTTP ${response.status}`);
+                    return;
+                }
+                
+                const data = await response.json();
+                console.log('聊天室列表数据:', data);
+                
+                if (data.error) {
+                    console.error('聊天室列表错误:', data.error);
+                    alert(data.error);
+                    return;
+                }
+                
+                const roomsList = document.getElementById('rooms-list');
+                if (!roomsList) {
+                    console.error('找不到聊天室列表容器');
+                    return;
+                }
+                
+                roomsList.innerHTML = '';
+                
+                if (!data.rooms || data.rooms.length === 0) {
+                    roomsList.innerHTML = '<div style="padding: 20px; text-align: center; color: #666;">暂无聊天室</div>';
+                    const totalRoomsElement = document.getElementById('total-rooms');
+                    if (totalRoomsElement) {
+                        totalRoomsElement.textContent = '0';
+                    }
+                    return;
+                }
+                
+                data.rooms.forEach(room => {
+                    const roomCard = document.createElement('div');
+                    roomCard.className = 'room-card';
+                    roomCard.innerHTML = `
+                        <div class="card-info">
+                            <h4>${room.name} ${room.is_main ? '(总聊天室)' : ''}</h4>
+                            <p>聊天室ID: ${room.id}</p>
+                            <p>房主: ${room.owner_name || '系统'}</p>
+                            <p>成员数量: ${room.member_count || 0}</p>
+                            <p>创建时间: ${new Date(room.created_at).toLocaleDateString()}</p>
+                        </div>
+                        <div class="card-actions">
+                            <button onclick="joinRoom(${room.id})" class="admin-btn success">加入</button>
+                            ${!room.is_main ? `<button onclick="deleteRoom(${room.id}, '${room.name}')" class="admin-btn danger">删除</button>` : ''}
+                        </div>
+                    `;
+                    roomsList.appendChild(roomCard);
+                });
+                
+                const totalRoomsElement = document.getElementById('total-rooms');
+                if (totalRoomsElement) {
+                    totalRoomsElement.textContent = data.rooms.length;
+                }
+                
+                console.log(`聊天室列表加载完成，共 ${data.rooms.length} 个聊天室`);
+            } catch (error) {
+                console.error('加载聊天室失败:', error);
+                const roomsList = document.getElementById('rooms-list');
+                if (roomsList) {
+                    roomsList.innerHTML = '<div style="color: red; padding: 20px;">加载聊天室列表失败：' + error.message + '</div>';
+                }
+            }
+        }
+        
+        // 刷新聊天室列表（侧边栏）
+        async function refreshRooms() {
+            if (!currentUserId) {
+                console.warn('⚠️ currentUserId未设置，无法刷新聊天室列表');
+                alert('请先登录');
+                return;
+            }
+            
+            console.log('🔄 开始刷新聊天室列表，当前用户ID:', currentUserId);
+            
+            try {
+                const url = `${API_BASE}/rooms?user_id=${currentUserId}`;
+                console.log('刷新请求URL:', url);
+                
+                const response = await fetch(url);
+                console.log('刷新响应状态:', response.status);
+                
+                if (!response.ok) {
+                    console.error('刷新请求失败:', response.status);
+                    alert(`刷新失败: HTTP ${response.status}`);
+                    return;
+                }
+                
+                const data = await response.json();
+                console.log('刷新响应数据:', data);
+                
+                if (data.error) {
+                    console.error('刷新出错:', data.error);
+                    alert(data.error);
+                    return;
+                }
+                
+                const roomList = document.getElementById('admin-room-list');
+                if (!roomList) {
+                    console.error('找不到聊天室列表容器元素');
+                    return;
+                }
+                
+                roomList.innerHTML = '';
+                
+                if (data.rooms && data.rooms.length > 0) {
+                    data.rooms.forEach(room => {
+                        const roomItem = document.createElement('div');
+                        roomItem.className = 'room-list-item';
+                        roomItem.innerHTML = `
+                            <div><strong>${room.name}</strong></div>
+                            <div style="font-size: 12px; opacity: 0.8;">成员: ${room.member_count}</div>
+                        `;
+                        roomItem.onclick = () => selectRoom(room.id, room.name);
+                        roomList.appendChild(roomItem);
+                    });
+                } else {
+                    roomList.innerHTML = '<div style="color: #ccc; padding: 10px;">暂无聊天室</div>';
+                }
+                
+                console.log('聊天室列表刷新完成');
+            } catch (error) {
+                console.error('刷新聊天室失败:', error);
+                alert('刷新聊天室列表失败：' + error.message);
+            }
+        }
+        
+        // 选择聊天室
+        function selectRoom(roomId, roomName) {
+            selectedRoomId = roomId;
+            
+            document.querySelectorAll('.room-list-item').forEach(item => item.classList.remove('selected'));
+            event.target.closest('.room-list-item').classList.add('selected');
+            
+            document.getElementById('selected-room-info').innerHTML = `
+                <h4>当前监控: ${roomName}</h4>
+                <p>聊天室ID: ${roomId}</p>
+            `;
+            
+            if (document.getElementById('chat-content').classList.contains('active')) {
+                startMessageRefresh();
+            }
+        }
+        
+        // 开始刷新消息
+        function startMessageRefresh() {
+            if (!selectedRoomId) return;
+            
+            stopMessageRefresh();
+            loadMessages();
+            messageRefreshInterval = setInterval(loadMessages, 2000);
+        }
+        
+        // 停止刷新消息
+        function stopMessageRefresh() {
+            if (messageRefreshInterval) {
+                clearInterval(messageRefreshInterval);
+                messageRefreshInterval = null;
+            }
+        }
+        
+        // 加载消息
+        async function loadMessages() {
+            if (!selectedRoomId) {
+                console.log('没有选择聊天室');
+                return;
+            }
+            
+            console.log('加载消息:', selectedRoomId, currentUserId);
+            
+            try {
+                const response = await fetch(`${API_BASE}/messages?room_id=${selectedRoomId}&user_id=${currentUserId}&limit=50`);
+                const data = await response.json();
+                
+                console.log('消息API响应:', response.status, data);
+                
+                if (!response.ok || data.error) {
+                    console.error('获取消息失败:', data.error);
+                    return;
+                }
+                
+                const container = document.getElementById('messages-container');
+                container.innerHTML = '';
+                
+                if (data.messages && data.messages.length > 0) {
+                    data.messages.forEach(message => {
+                        const messageDiv = document.createElement('div');
+                        messageDiv.className = 'message';
+                        
+                        const time = new Date(message.created_at).toLocaleTimeString();
+                        let content = message.content;
+                        
+                        if (message.revoked) {
+                            content = '<em style="color: #999;">此消息已被撤回</em>';
+                        } else if (message.message_type === 'file') {
+                            content = `📎 ${message.file_name}`;
+                        } else if (message.message_type === 'warning') {
+                            messageDiv.style.background = 'rgba(255, 165, 0, 0.2)';
+                            messageDiv.style.border = '1px solid orange';
+                        }
+                        
+                        messageDiv.innerHTML = `
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                                <strong>${message.author}</strong>
+                                <span style="font-size: 12px; opacity: 0.7;">${time}</span>
+                            </div>
+                            <div>${content}</div>
+                        `;
+                        
+                        container.appendChild(messageDiv);
+                    });
+                } else {
+                    container.innerHTML = '<div style="text-align: center; color: #888; padding: 20px;">暂无消息</div>';
+                }
+                
+                container.scrollTop = container.scrollHeight;
+            } catch (error) {
+                console.error('加载消息失败:', error);
+            }
+        }
+        
+        // 发送快速警告
+        async function sendQuickWarning() {
+            if (!selectedRoomId) {
+                alert('请先选择一个聊天室');
+                return;
+            }
+            
+            const quickWarning = document.getElementById('quick-warning-select').value;
+            const customWarning = document.getElementById('custom-warning').value;
+            const warningMessage = customWarning || quickWarning;
+            
+            if (!warningMessage) {
+                alert('请选择或输入警告内容');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/admin/send_warning`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        admin_id: currentUserId,
+                        room_id: selectedRoomId,
+                        warning_message: warningMessage
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    alert(data.error);
+                } else {
+                    alert('警告已发送');
+                    document.getElementById('custom-warning').value = '';
+                    document.getElementById('quick-warning-select').value = '';
+                    loadMessages(); // 刷新消息
+                }
+            } catch (error) {
+                console.error('发送警告失败:', error);
+                alert('发送警告失败');
+            }
+        }
+        
+        // 删除用户
+        function deleteUser(userId, username) {
+            showConfirmModal(
+                `确定要删除用户 "${username}" 吗？此操作不可恢复！`,
+                () => performDeleteUser(userId)
+            );
+        }
+        
+        async function performDeleteUser(userId) {
+            console.log('删除用户:', userId);
+            try {
+                const response = await fetch(`${API_BASE}/admin/delete_user`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        admin_id: currentUserId,
+                        target_user_id: userId
+                    })
+                });
+                
+                const data = await response.json();
+                console.log('删除用户响应:', data);
+                
+                if (response.ok && data.success) {
+                    alert(data.message || '用户删除成功');
+                    loadUsers(); // 重新加载用户列表
+                } else {
+                    alert(data.error || '删除用户失败');
+                }
+            } catch (error) {
+                console.error('删除用户失败:', error);
+                alert('删除用户失败：' + error.message);
+            }
+        }
+        
+        // 删除聊天室
+        function deleteRoom(roomId, roomName) {
+            showConfirmModal(
+                `确定要删除聊天室 "${roomName}" 吗？此操作不可恢复！`,
+                () => performDeleteRoom(roomId)
+            );
+        }
+        
+        async function performDeleteRoom(roomId) {
+            console.log('删除聊天室:', roomId);
+            try {
+                const response = await fetch(`${API_BASE}/admin/delete_room`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        admin_id: currentUserId,
+                        room_id: roomId
+                    })
+                });
+                
+                const data = await response.json();
+                console.log('删除聊天室响应:', data);
+                
+                if (response.ok && data.success) {
+                    alert(data.message || '聊天室删除成功');
+                    loadRooms(); // 重新加载聊天室列表
+                    refreshRooms(); // 刷新侧边栏
+                } else {
+                    alert(data.error || '删除聊天室失败');
+                }
+            } catch (error) {
+                console.error('删除聊天室失败:', error);
+                alert('删除聊天室失败：' + error.message);
+            }
+        }
+        
+        // 加入聊天室
+        async function joinRoom(roomId) {
+            console.log('加入聊天室:', roomId);
+            try {
+                const response = await fetch(`${API_BASE}/admin/join_room`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        admin_id: currentUserId,
+                        room_id: roomId
+                    })
+                });
+                
+                const data = await response.json();
+                console.log('加入聊天室响应:', data);
+                
+                if (response.ok && data.success) {
+                    alert(data.message || '成功加入聊天室');
+                    refreshRooms(); // 刷新侧边栏聊天室列表
+                } else {
+                    alert(data.error || '加入聊天室失败');
+                }
+            } catch (error) {
+                console.error('加入聊天室失败:', error);
+                alert('加入聊天室失败');
+            }
+        }
+        
+        // 更新统计数据
+        function updateStats() {
+            loadUsers();
+            loadRooms();
+        }
+        
+        // 显示确认模态框
+        function showConfirmModal(message, onConfirm) {
+            document.getElementById('confirm-message').textContent = message;
+            document.getElementById('confirm-btn').onclick = () => {
+                closeModal('confirm-modal');
+                onConfirm();
+            };
+            document.getElementById('confirm-modal').style.display = 'block';
+        }
+        
+        // 关闭模态框
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+        
+        // 退出登录
+        function logout() {
+            localStorage.removeItem('userInfo');
+            window.location.href = 'index.html';
+        }
+        
+        // 页面卸载时停止刷新
+        window.onbeforeunload = function() {
+            stopMessageRefresh();
+        };
+    </script>
+</body>
+</html>
